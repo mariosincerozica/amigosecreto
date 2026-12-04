@@ -17,7 +17,7 @@ public interface SorteioRepository extends JpaRepository<sorteio, Long> {
     List<String> findAmigoExists(@Param("amigoId") String amigoId);
 
     //verifica seu amigo sorteado.
-    @Query(value = "SELECT amigo.nome, sorteio.data_hora_sorteio FROM amigosecreto.sorteio INNER JOIN amigosecreto.amigo ON sorteio.sorteado_id = amigo.cod_amigo WHERE sorteio.amigo_id = :amigoId", nativeQuery = true)
+    @Query(value = "SELECT amigo.nome, sorteio.data_hora_sorteio, amigo.fotoamigo FROM amigosecreto.sorteio INNER JOIN amigosecreto.amigo ON sorteio.sorteado_id = amigo.cod_amigo WHERE sorteio.amigo_id = :amigoId", nativeQuery = true)
     List<amigoSorteadoProjection> findIdsByAmigoId(@Param("amigoId") String amigoId);
 
     @Query(value = "SELECT cod_amigo FROM amigosecreto.amigo WHERE cod_amigo != :amigoId", nativeQuery = true)

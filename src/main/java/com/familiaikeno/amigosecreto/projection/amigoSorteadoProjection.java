@@ -6,5 +6,6 @@ public interface amigoSorteadoProjection {
 
     String getNome();
     LocalDateTime getDataHoraSorteio();
+    byte[] getFotoamigo();
 
 }

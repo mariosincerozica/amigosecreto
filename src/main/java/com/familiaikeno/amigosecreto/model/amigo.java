@@ -1,5 +1,6 @@
 package com.familiaikeno.amigosecreto.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,5 +19,8 @@ public class amigo {
 
     private String codAmigo;
     private String nome;
+
+    @Column(name = "fotoamigo", columnDefinition = "BYTEA")
+    private byte[] fotoamigo;
 
 }

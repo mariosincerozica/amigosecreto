@@ -1,5 +1,6 @@
 package com.familiaikeno.amigosecreto.controller;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,10 +39,10 @@ public class AmigoController {
         }
 
         amigoSorteadoProjection sorteado = amigoSorteado.get(0);
-        Map<String, Object> jsonSaida = Map.of(
-            "nome", sorteado.getNome(),
-            "dataHoraSorteio", sorteado.getDataHoraSorteio()
-        );
+        Map<String, Object> jsonSaida = new LinkedHashMap<>();
+        jsonSaida.put("nome", sorteado.getNome());
+        jsonSaida.put("dataHoraSorteio", sorteado.getDataHoraSorteio());
+        jsonSaida.put("fotoamigo", sorteado.getFotoamigo());
 
         return ResponseEntity.ok(jsonSaida);
     }
@@ -53,7 +54,7 @@ public class AmigoController {
 
         if (request.strAmigo_id().length() > 0) {
             if(service.verificaUsuarioAmigo(request.strAmigo_id()).size() < 1 ){
-              throw new IllegalStateException("Usuario não etá na lista de amigos. Contatar administrador");              
+              throw new IllegalStateException("Usuario não está na lista de amigos. Contatar administrador");              
             }
         } else {
             throw new IllegalStateException("Ingresse Usuario");
