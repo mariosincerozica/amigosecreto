@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: amigosecreto
+
+  datasource:
+    url: jdbc:postgresql://192.168.100.237:5432/testdb
+    username: auth
+    password: auth
+
+# Cria/atualiza a tabela com os 3 campos no PostgreSQL
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
