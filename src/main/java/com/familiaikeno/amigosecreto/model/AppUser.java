@@ -32,6 +32,10 @@ public class AppUser {
     public String getAmigo_id() { return amigo_id;  }
 
 
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public void setAmigo_id(String amigo_id) {
         this.amigo_id = amigo_id;
     }

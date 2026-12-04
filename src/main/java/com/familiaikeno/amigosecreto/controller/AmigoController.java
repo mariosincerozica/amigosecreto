@@ -3,6 +3,8 @@ package com.familiaikeno.amigosecreto.controller;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/v1/amigosecreto")
+@SecurityRequirement(name = "bearerAuth")
 public class AmigoController {
 
     private final SorteioService service;
@@ -26,6 +29,7 @@ public class AmigoController {
         this.service = service;
     }
 
+    @Operation(summary = "Consultar o resultado do sorteio de um usuário")
     @PostMapping("/verificasorteio")
     public ResponseEntity<Map<String, Object>> verificaSorteio(@RequestBody amigoDTO request) {
         List<amigoSorteadoProjection> amigoSorteado = service.verificaAmigoSorteado(request.strAmigo_id());
@@ -42,6 +46,7 @@ public class AmigoController {
         return ResponseEntity.ok(jsonSaida);
     }
     
+    @Operation(summary = "Sortear um amigo para o usuário")
     @PostMapping("/sortearamigo")
     public ResponseEntity<Map<String, Object>> sortearAmigo(@RequestBody amigoDTO request) {
         //TODO: process POST request

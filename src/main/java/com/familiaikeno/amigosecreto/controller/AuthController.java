@@ -1,9 +1,12 @@
 package com.familiaikeno.amigosecreto.controller;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,49 +15,82 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.familiaikeno.amigosecreto.model.AppUser;
+import com.familiaikeno.amigosecreto.model.amigo;
+import com.familiaikeno.amigosecreto.repository.AmigoRepository;
 import com.familiaikeno.amigosecreto.repository.AppUserRepository;
 
 
 @RestController
 public class AuthController {
-public record AuthRequest(String username, String password) {}
-    public record TokenResponse(String accessToken, long expiresInSeconds) {}
+    public record AuthRequest(String username, String password) {}
+    public record RegisterRequest(String username, String password, String nome) {}
+    public record TokenResponse(String accessToken, long expiresInSeconds, String amigo_id) {}
+
+    private static final String CODIGO_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final int CODIGO_LENGTH = 10;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AppUserRepository repository;
+    private final AmigoRepository amigoRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
 
     public AuthController(AppUserRepository repository,
+                          AmigoRepository amigoRepository,
                           PasswordEncoder passwordEncoder,
                           JwtEncoder jwtEncoder) {
         this.repository = repository;
+        this.amigoRepository = amigoRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
     }
 
+    private String gerarCodigoAmigo() {
+        StringBuilder sb = new StringBuilder(CODIGO_LENGTH);
+        for (int i = 0; i < CODIGO_LENGTH; i++) {
+            sb.append(CODIGO_CHARS.charAt(RANDOM.nextInt(CODIGO_CHARS.length())));
+        }
+        return sb.toString();
+    }
+
+    @Operation(summary = "Registrar usuário")
     @PostMapping("/auth/register")
-    public ResponseEntity<?> register(@RequestBody AuthRequest request) {
+    @Transactional
+    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
         if (request.username() == null || request.username().isBlank()
-                || request.password() == null || request.password().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "username e password são obrigatórios"));
+                || request.password() == null || request.password().isBlank()
+                || request.nome() == null || request.nome().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "username, password e nome são obrigatórios"));
         }
         if (repository.existsByUsername(request.username())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Usuário já existe"));
         }
 
+        String codigoAmigo = gerarCodigoAmigo();
+
         var user = new AppUser(request.username(), passwordEncoder.encode(request.password()));
+        user.setAmigo_id(codigoAmigo);
         AppUser saved = repository.save(user);
 
+        var novoAmigo = new amigo();
+        novoAmigo.setCodAmigo(codigoAmigo);
+        novoAmigo.setNome(request.nome());
+        amigoRepository.save(novoAmigo);
+
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("id", saved.getId(), "username", saved.getUsername()));
+                .body(Map.of("id", saved.getId(), "username", saved.getUsername(), "amigo_id", saved.getAmigo_id()));
     }
 
+    @Operation(summary = "Autenticar usuário e obter token JWT")
     @PostMapping("/auth/login")
     public ResponseEntity<?> login(@RequestBody AuthRequest request) {
         var userOpt = repository.findByUsername(request.username());
@@ -75,9 +111,29 @@ public record AuthRequest(String username, String password) {}
                 .build();
 
         String token = jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
-        return ResponseEntity.ok(new TokenResponse(token, expiresIn));
+        return ResponseEntity.ok(new TokenResponse(token, expiresIn, user.getAmigo_id()));
     }
 
+    @Operation(summary = "Atualizar senha do usuário")
+    @PutMapping("/auth/password")
+    public ResponseEntity<?> updatePassword(@RequestBody AuthRequest request) {
+        if (request.username() == null || request.username().isBlank()
+                || request.password() == null || request.password().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "username e password são obrigatórios"));
+        }
+
+        AppUser user = repository.findByUsername(request.username())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNPROCESSABLE_ENTITY, "Não foi possível atualizar a senha"));
+
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        repository.save(user);
+
+        return ResponseEntity.ok(Map.of("message", "Senha atualizada com sucesso"));
+    }
+
+    @Operation(summary = "Obter dados do usuário autenticado")
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/me")
     public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
         return Map.of(

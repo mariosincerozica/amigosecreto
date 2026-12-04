@@ -34,4 +34,5 @@ public interface SorteioRepository extends JpaRepository<sorteio, Long> {
     String findAmigoNome(@Param("amigoId") String amigoId);
 
     
+    
 }
