@@ -32,7 +32,7 @@ import com.familiaikeno.amigosecreto.repository.AppUserRepository;
 @RestController
 public class AuthController {
     public record AuthRequest(String username, String password) {}
-    public record RegisterRequest(String username, String password, String nome, String palavrachave) {}
+    public record RegisterRequest(String username, String password, String nome, String palavrachave, byte[] fotoamigo) {}
     public record TokenResponse(String accessToken, long expiresInSeconds, String amigo_id) {}
 
     private static final String CODIGO_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -88,6 +88,7 @@ public class AuthController {
         var novoAmigo = new amigo();
         novoAmigo.setCodAmigo(codigoAmigo);
         novoAmigo.setNome(request.nome());
+        novoAmigo.setFotoamigo(request.fotoamigo());
         amigoRepository.save(novoAmigo);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -119,8 +120,19 @@ public class AuthController {
     }
 
     @Operation(summary = "Atualizar senha do usuário")
+    @SecurityRequirement(name = "bearerAuth")
     @PutMapping("/auth/password")
-    public ResponseEntity<?> updatePassword(@RequestBody AuthRequest request) {
+    public ResponseEntity<?> updatePassword(@AuthenticationPrincipal Jwt jwt, @RequestBody AuthRequest request) {
+        if (jwt == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Não autenticado"));
+        }
+
+        String loggedUsername = jwt.getSubject();
+        if (!"admin".equals(loggedUsername) && !loggedUsername.equals(request.username())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Sem permissão para alterar a senha deste usuário"));
+        }
+
         if (request.username() == null || request.username().isBlank()
                 || request.password() == null || request.password().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "username e password são obrigatórios"));
