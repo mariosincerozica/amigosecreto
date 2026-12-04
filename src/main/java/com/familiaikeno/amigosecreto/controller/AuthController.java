@@ -32,11 +32,12 @@ import com.familiaikeno.amigosecreto.repository.AppUserRepository;
 @RestController
 public class AuthController {
     public record AuthRequest(String username, String password) {}
-    public record RegisterRequest(String username, String password, String nome) {}
+    public record RegisterRequest(String username, String password, String nome, String palavrachave) {}
     public record TokenResponse(String accessToken, long expiresInSeconds, String amigo_id) {}
 
     private static final String CODIGO_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int CODIGO_LENGTH = 10;
+    private static final String PALAVRA_CHAVE = "libertadores";
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AppUserRepository repository;
@@ -70,6 +71,9 @@ public class AuthController {
                 || request.password() == null || request.password().isBlank()
                 || request.nome() == null || request.nome().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "username, password e nome são obrigatórios"));
+        }
+        if (!PALAVRA_CHAVE.equals(request.palavrachave())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Palavra-chave inválida"));
         }
         if (repository.existsByUsername(request.username())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Usuário já existe"));
